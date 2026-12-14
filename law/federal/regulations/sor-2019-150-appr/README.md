@@ -6,9 +6,22 @@
 
 [Four illustrated findings](infographics/README.md) · [English PDF](infographics/appr-en.pdf) · [PDF en français](infographics/rppa-fr.pdf)
 
+## What we discovered
+
+| Finding | Compare the readings | Questions en français |
+|---|---|---|
+| Tarmac · §9(2) | [The one minute where the guide and regulation differ](FINDINGS.md#tarmac) | [Faut-il offrir de débarquer ?](CONSTATS.md#tarmac) |
+| Airport fees · §28(1)(f) | [A fee payable only at the destination](FINDINGS.md#fees) | [Faut-il annoncer les frais à l’arrivée ?](CONSTATS.md#fees) |
+
+[Review all five findings](FINDINGS.md) · [Lire les cinq constats](CONSTATS.md) · [Interactive review in a local checkout](explorer/index.html#review)
+
+The reviews group the five drafting questions by editorial confidence. Each includes a concrete comparison, both statutory texts and the relevant Lean proofs. Confidence in a wording difference does not establish an individual entitlement.
+
 ## Try a case
 
-Open [explorer/index.html](explorer/index.html) in a browser from a local checkout. Choose English or French, then change one input at a time. The explorer compares two scenarios and highlights changed outputs. It works offline without installing Lean. Its source links point into the checkout. A browser may download a Lean file when you follow a link.
+Open [explorer/index.html](explorer/index.html) in a browser from a local checkout. GitHub displays the HTML source. The explorer works offline without installing Lean. Choose English or French, then try the [tarmac forecast](explorer/index.html#case/tarmac) or [airport fee](explorer/index.html#case/fees). Change one fact at a time. Use **Review all five** to see the drafting questions, sources and proofs.
+
+**More comparisons** keeps the original two-scenario explorer available. Its source links point into the checkout. A browser may download a Lean file when you follow a link.
 
 - [Cancellation](explorer/index.html#notice) — Compare 11 h 59 with 12 h of notice. Change the reason while holding the time fixed.
 - [Ticket refund](explorer/index.html#large) — Locate the interval where the two compensation tables give the same amount.
@@ -73,4 +86,16 @@ python3 scripts/verify.py
 python3 scripts/verify.py --write
 ```
 
-See the [source register](sources/README.md) for provenance and [contributor guide](../../../../CONTRIBUTING.md) for review conventions. The [Lean exporter](scripts/Export.lean) computes all displayed outcomes. [The generator](scripts/explorer.py) packages them with declaration links. Browser code only selects and formats those rows.
+See the [source register](sources/README.md) for provenance and [contributor guide](../../../../CONTRIBUTING.md) for review conventions. The [Lean exporter](scripts/Export.lean) computes the outcomes. [The generator](scripts/explorer.py) packages them with declaration links and parallel extracts from the pinned regulation. The [editorial text](explorer/findings.js) supplies the questions, explanations and confidence levels.
+
+### Browser checks
+
+The optional [browser test](scripts/test-explorer.cjs) checks both languages at mobile and desktop widths, including the five findings, URL restoration and the seven original comparisons. Run from this package directory with Node and Playwright.
+
+```sh
+npm install --no-save --package-lock=false playwright@1.66.0
+npx playwright install chromium
+node scripts/test-explorer.cjs
+```
+
+Set `CHROMIUM_PATH` to use an existing browser executable.

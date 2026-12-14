@@ -97,7 +97,7 @@ const pages = {
 const $ = selector => document.querySelector(selector);
 let french = navigator.language.startsWith("fr");
 const t = pair => pair[Number(french)];
-const current = () => Object.hasOwn(pages, location.hash.slice(1)) ? location.hash.slice(1) : "notice";
+const current = () => location.hash.slice(1).split("?")[0];
 
 function inputLabel(value) {
   if (value === null) return t(["Refund", "Remboursement"]);
@@ -139,7 +139,7 @@ function displayRows() {
     }
     for (const row of [a, b]) tr.insertCell().textContent = outputLabel(row[i + 1]);
   });
-  $('[role="status"]').textContent = t(["Δ Differences", "Δ Différences"]) + " · " + changes + " / " + page.fields.length;
+  $('#compare [role="status"]').textContent = t(["Δ Differences", "Δ Différences"]) + " · " + changes + " / " + page.fields.length;
 }
 
 function link(href, label) {
@@ -149,17 +149,13 @@ function link(href, label) {
   return a;
 }
 
-function render(keep = false) {
+function renderComparison(keep = false) {
   const key = current(), p = pages[key];
   const indices = keep ? [$("#a").selectedIndex, $("#b").selectedIndex] : p.defaults;
   const variant = keep && $("#variant-select").value;
-  document.documentElement.lang = french ? "fr-CA" : "en-CA";
   document.title = t(p.title) + " · Lean Canada";
-  $("#instrument").textContent = t(["SOR/2019-150", "DORS/2019-150"]);
-  $("#language").textContent = t(["Français", "English"]);
-  $("#language").lang = french ? "en" : "fr";
-  $("nav").ariaLabel = t(["Scenarios", "Cas"]);
-  $("nav").replaceChildren(...Object.keys(pages).map((name, i) => {
+  $("#comparisons").ariaLabel = t(["Scenarios", "Cas"]);
+  $("#comparisons").replaceChildren(...Object.keys(pages).map((name, i) => {
     const a = link("#" + name, t(pages[name].title));
     const n = document.createElement("small");
     n.textContent = "0" + (i + 1);
@@ -168,7 +164,7 @@ function render(keep = false) {
     return a;
   }));
   $("#section").textContent = t(["APPR", "RPPA"]) + " · § " + p.sections;
-  $("h1").textContent = t(p.question);
+  $("#compare h1").textContent = t(p.question);
   $("#facts").textContent = t(p.facts);
   $("#variant").hidden = !p.variant;
   const select = $("#variant-select");
@@ -187,22 +183,249 @@ function render(keep = false) {
   });
   $("#result").textContent = t(["Modeled outcome", "Résultat du modèle"]);
   $("#reset").textContent = t(["Reset", "Réinitialiser"]);
-  $("h2").textContent = t(["What to look for", "À observer"]);
+  $("#compare h2").textContent = t(["What to look for", "À observer"]);
   $("#lesson").textContent = t(p.lesson);
   $("#limits").textContent = t(p.limits);
-  $("summary").textContent = t(["Sources and Lean proofs", "Sources et preuves Lean"]);
+  $("#compare summary").textContent = t(["Sources and Lean proofs", "Sources et preuves Lean"]);
   const evidence = $("#evidence");
   evidence.replaceChildren(link("../sources/SOR-2019-150.en.txt", "Air Passenger Protection Regulations"),
     link("../sources/DORS-2019-150.fr.txt", "Règlement sur la protection des passagers aériens"));
   if (p.source) evidence.append(link(p.source[1], p.source[0]));
   for (const [name, path] of Object.entries(proofs[key])) evidence.append(link(path, name));
-  $("footer").textContent = t(["Lean 4 · July 2025 snapshot · Illustrative scenarios only. Fares and more favourable tariffs excluded. All amounts in CAD.",
-    "Lean 4 · Texte de juillet 2025 · Cas illustratifs. Prix des billets et tarifs plus avantageux exclus. Montants en dollars canadiens."]);
   displayRows();
 }
 
-$("#reset").onclick = () => render();
-$("#language").onclick = () => { french = !french; render(true); };
+$("#reset").onclick = () => renderComparison();
 $(".controls").onchange = displayRows;
+
+// New routes use #case/<finding>?lang=en&value=... and #review/<finding>.
+// Original comparison bookmarks such as #tarmac retain their meaning.
+function route(path, value) {
+  const query = new URLSearchParams({lang: french ? "fr" : "en"});
+  if (value !== undefined) query.set("value", value === null ? "refund" : value);
+  return "#" + path + "?" + query;
+}
+
+function node(tag, text) {
+  const el = document.createElement(tag);
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+
+function confidence(level) {
+  return level === "veryHigh"
+    ? t(["Very high confidence", "Confiance très élevée"])
+    : t(["High confidence", "Confiance élevée"]);
+}
+
+function reviewLink(id) {
+  return "../" + t(["FINDINGS.md", "CONSTATS.md"]) + "#" + id;
+}
+
+// Never put a reader's local filesystem path on the clipboard.
+function setShareLink(id, value) {
+  const online = ["http:", "https:"].includes(location.protocol);
+  $("#copy").hidden = !online;
+  $("#copy").textContent = t(["Copy scenario link", "Copier le lien du scénario"]);
+  $("#copied").textContent = "";
+  $("#fallback-url").hidden = true;
+  $("#fallback-url").ariaLabel = t(["Scenario link", "Lien du scénario"]);
+  $("#fallback-url").value = online ? new URL(route("case/" + id, value), location.href).href : "";
+}
+
+$("#copy").onclick = async () => {
+  const input = $("#fallback-url");
+  try {
+    await navigator.clipboard.writeText(input.value);
+    $("#copied").textContent = t(["Link copied", "Lien copié"]);
+  } catch {
+    input.hidden = false;
+    input.select();
+    $("#copied").textContent = t(["Copy the selected link", "Copiez le lien sélectionné"]);
+  }
+};
+
+function sources(id, finding) {
+  const content = document.createDocumentFragment();
+  content.append(node("p", t(finding.evidence)), node("h3", t(["Regulatory wording", "Texte du règlement"])));
+  for (const clause of excerpts[id]) {
+    const pair = node("div");
+    pair.className = "clauses";
+    clause.text.forEach((text, i) => {
+      const block = node("div");
+      block.lang = i ? "fr-CA" : "en-CA";
+      const file = i ? "DORS-2019-150.fr.txt" : "SOR-2019-150.en.txt";
+      block.append(link("../sources/" + file + clause.lines, (i ? "FR" : "EN") + " · § " + clause.section),
+        node("p", text));
+      pair.append(block);
+    });
+    content.append(pair);
+  }
+  if (finding.source) {
+    const [label, url, translated] = finding.source;
+    content.append(link(french && translated ? translated : url, t(label)));
+  }
+  content.append(node("h3", t(["Lean proofs", "Preuves Lean"])));
+  for (const [name, href] of Object.entries(proofs[finding.data || id])) {
+    content.append(link(href, name));
+  }
+  return content;
+}
+
+function choiceLabel(finding, value) {
+  if (finding.choices) return t(finding.choices[value]);
+  return finding === findings.tarmac ? inputLabel(value) : outputLabel(value);
+}
+
+function outcomeLabel(finding, value, i) {
+  if (typeof value === "boolean") return t(value ? finding.yes : finding.no);
+  if (value === "unresolved") return t(["Amount unresolved", "Montant à préciser"]);
+  const amount = outputLabel(value);
+  if (i === 0) return amount;
+  return amount + (finding.data === "boarding"
+    ? t([" proposed", " proposés"]) : t([" hypothetical", " hypothétiques"]));
+}
+
+function selectValue(id, value) {
+  const f = findings[id];
+  const row = scenarios[f.data || id].find(r => r[0] === value);
+  const answers = (f.columns || [1, 2]).map(col => row[col]);
+  const different = answers[0] !== answers[1];
+  const pair = $("#outcomes");
+  pair.classList.toggle("different", different);
+  pair.replaceChildren(...answers.map((result, i) => {
+    const block = node("div");
+    const phrase = node("p", t(f.phrases[i]));
+    if (id === "fees" || id === "packages") phrase.lang = i ? "fr" : "en";
+    block.append(node("h2", t(f.labels[i])), phrase, node("strong", outcomeLabel(f, result, i)));
+    return block;
+  }));
+  $("#takeaway strong").textContent = t(different ? f.takeaway : f.agreement);
+  $("#takeaway span").textContent = t(f.caveat);
+  $("#options").querySelectorAll("button").forEach((button, i) => {
+    button.setAttribute("aria-pressed", String(f.values[i] === value));
+  });
+  setShareLink(id, value);
+}
+
+function renderCase(id, requested, keep) {
+  const f = findings[id];
+  document.title = t(f.title) + " · Lean Canada";
+  $("#topics").ariaLabel = t(["Findings", "Constats"]);
+  $("#topics").replaceChildren(...Object.entries(findings).map(([key, item]) => {
+    const a = link(route("case/" + key), t(item.tab));
+    if (key === id) a.setAttribute("aria-current", "page");
+    return a;
+  }));
+  $("#case-topic").textContent = "§ " + f.section + "  /  " + t(f.type).toUpperCase();
+  $("#case-title").textContent = t(f.title);
+  $("#case-facts").textContent = t(f.facts);
+  $("#choice-label").textContent = t(f.field);
+  $("#options").replaceChildren(...f.values.map(value => {
+    const button = node("button", choiceLabel(f, value));
+    button.onclick = () => {
+      history.replaceState(null, "", route("case/" + id, value));
+      selectValue(id, value);
+    };
+    return button;
+  }));
+  const selected = f.values.find(v => (v === null ? "refund" : String(v)) === requested);
+  selectValue(id, selected === undefined ? f.initial : selected);
+  $("#case-link").href = reviewLink(id);
+  $("#case-link").textContent = t(["Read the finding", "Lire le constat"]);
+  if (!keep) $("#case-evidence").open = false;
+  $("#case-evidence summary").textContent = t(["Evidence and confidence", "Sources et degré de confiance"]);
+  $("#case-sources").replaceChildren(
+    node("strong", confidence(f.confidence) + t([" · editorial assessment of the drafting issue",
+      " · appréciation rédactionnelle du libellé"])),
+    sources(id, f)
+  );
+}
+
+function reviewItem(id, f, opened) {
+  const details = node("details");
+  details.name = "findings";
+  details.open = id === opened;
+  const summary = node("summary");
+  const label = node("span");
+  label.append(node("strong", t(f.heading)), node("small", t(f.type) + " · " + t(f.contrast)));
+  summary.append(node("span", "§ " + f.section), label);
+  const content = node("div");
+  const tryIt = link(route("case/" + id), t(["Try this case →", "Essayer ce cas →"]));
+  tryIt.className = "try";
+  const actions = node("div");
+  actions.className = "actions";
+  actions.append(tryIt, link(reviewLink(id), t(["Full finding and proof", "Constat et preuve"])));
+  content.append(node("p", t(f.evidence)), node("strong", t(f.question)), actions);
+  details.append(summary, content);
+  details.ontoggle = () => {
+    if (!details.isConnected || $("#review-view").hidden) return;
+    if (details.open || !$("#register details[open]")) {
+      history.replaceState(null, "", route(details.open ? "review/" + id : "review"));
+      $("#try-mode").href = route("case/" + id);
+    }
+  };
+  return details;
+}
+
+function renderReview(opened) {
+  const title = t(["Five questions for drafters", "Cinq questions de rédaction"]);
+  document.title = title + " · Lean Canada";
+  $("#review-topic").textContent = t(["Drafting review", "Examen du libellé"]);
+  $("#review-view h1").textContent = title;
+  $("#review-scope").textContent = t([
+    "We rated explicit differences in a cutoff or list very high. A missing calculation or a difference that depends on interpretation rates high. These editorial judgments concern wording. Individual rights still require legal review.",
+    "Notre confiance est très élevée quand une limite ou une liste diffère expressément, et élevée quand un calcul manque ou qu’une lecture est en cause. Cette appréciation porte sur le texte. Les droits individuels restent à déterminer."
+  ]);
+  const register = $("#register");
+  register.replaceChildren();
+  for (const level of ["veryHigh", "high"]) {
+    const group = Object.entries(findings).filter(([, f]) => f.confidence === level);
+    register.append(node("h2", confidence(level) + " · " + group.length));
+    for (const [id, f] of group) register.append(reviewItem(id, f, opened));
+  }
+}
+
+function render(keep = false) {
+  const params = new URLSearchParams(location.hash.split("?")[1]);
+  const lang = params.get("lang");
+  if (lang === "en" || lang === "fr") french = lang === "fr";
+  const [path, key] = current().split("/");
+  const mode = Object.hasOwn(pages, current()) ? "compare" : path === "review" ? "review" : "try";
+  const id = Object.hasOwn(findings, key) ? key : "tarmac";
+  document.documentElement.lang = french ? "fr-CA" : "en-CA";
+  $("#instrument").textContent = t(["APPR · July 2025", "RPPA · juillet 2025"]);
+  $("#language").textContent = t(["Français", "English"]);
+  $("#language").lang = french ? "en" : "fr";
+  $("#modes").ariaLabel = t(["Views", "Vues"]);
+  $("#try-mode").textContent = t(["Try a case", "Essayer un cas"]);
+  $("#try-mode").href = route("case/" + id);
+  $("#review-mode").textContent = t(["Review all five", "Les cinq constats"]);
+  $("#review-mode").href = route(mode === "try" ? "review/" + id : "review");
+  $("#compare-mode").textContent = t(["More comparisons", "Autres comparaisons"]);
+  $("#compare-mode").href = route("notice");
+  for (const a of $("#modes").children) {
+    if (a.id === mode + "-mode") a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  }
+  $("#case-view").hidden = mode !== "try";
+  $("#review-view").hidden = mode !== "review";
+  $("#compare").hidden = mode !== "compare";
+  if (mode === "compare") renderComparison(keep);
+  else if (mode === "review") renderReview(key);
+  else renderCase(id, params.get("value"), keep);
+  $("footer").textContent = t([
+    "Lean 4 · SOR/2019-150 · July 2025 snapshot · Illustrative results in CAD. More favourable tariffs excluded. Legal review open.",
+    "Lean 4 · DORS/2019-150 · Texte de juillet 2025 · Exemples en dollars canadiens. Tarifs plus avantageux exclus. Examen juridique indépendant à faire."
+  ]);
+}
+
+$("#language").onclick = () => {
+  french = !french;
+  const params = new URLSearchParams(location.hash.split("?")[1]);
+  params.set("lang", french ? "fr" : "en");
+  history.replaceState(null, "", "#" + (current() || "case/tarmac") + "?" + params);
+  render(true);
+};
 window.onhashchange = () => render();
 render();

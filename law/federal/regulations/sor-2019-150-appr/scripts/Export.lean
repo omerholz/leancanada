@@ -18,7 +18,7 @@ def notice (cat : ControlCategory) :=
     [toJson n, toJson food, toJson hotel, money cash, toJson (rebook == RebookingOrRefund.anyCarrierSameAirportWithin48h)]
 
 def boarding :=
-  ([none, some (-30), some 0, some 1, some 359, some 360, some 539, some 540] :
+  ([none, some (-30), some 0, some 1, some 300, some 359, some 360, some 539, some 540] :
       List (Option Int)).map fun delay =>
     let e := deniedBoarding (delay.elim .refunded TripOutcome.arrived)
     [toJson delay, money (section20Compensation e), money (section20Compensation e .positiveDelay),
@@ -36,6 +36,21 @@ def estimate :=
 def tarmac :=
   [220, 223, 224, 225, 226, 227, 230].map fun n =>
     [toJson n, toJson (offerAtThreeHours .strict n), toJson (offerAtThreeHours .inclusive n)]
+
+def fees :=
+  [{ arrivalCharge with airport := "YUL" }, arrivalCharge].map fun fee =>
+    [toJson fee.airport, toJson (torontoParisAd.mustInclude .en fee),
+     toJson (torontoParisAd.mustInclude .fr fee)]
+
+def packages :=
+  [("conference", false), ("concert", true)].map fun (name, entertainment) =>
+    let ad := { torontoParisAd with activity := some {
+      entertainment, incidentalToFlight := false, relatedToFlight := false } }
+    [toJson name, toJson (ad.covered .en), toJson (ad.covered .fr)]
+
+def downgrade :=
+  ([⟨1200, 400, by decide⟩, ⟨1200, 600, by decide⟩] : List Bilingual.Downgrade).map fun d =>
+    [toJson d.lower, toJson d.fareDifference, toJson d.wholePortionHypothesis]
 
 def waiting :=
   ([0, 14, 15, 16, 60, 75, 90] : List Int).map fun start =>
@@ -57,5 +72,8 @@ def main : IO Unit := IO.println <| Json.compress <| Json.mkObj [
   ("small", toJson (refund .small)),
   ("estimate", toJson estimate),
   ("tarmac", toJson tarmac),
+  ("fees", toJson fees),
+  ("packages", toJson packages),
+  ("downgrade", toJson downgrade),
   ("waiting", toJson waiting),
   ("knockOn", toJson knockOn)]

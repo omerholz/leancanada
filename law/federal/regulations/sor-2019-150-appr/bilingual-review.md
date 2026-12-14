@@ -14,9 +14,13 @@ Le texte français désigne la « portion applicable ». L’[étude d’impact 
 
 ## 18 · Arrival charge / Frais à l’arrivée · [EN 28(1)(f), (5)](sources/SOR-2019-150.en.txt#L381-L413) · [FR 28(1)f), (5)](sources/DORS-2019-150.fr.txt#L381-L413)
 
-EN names origin or departure, FR departure or arrival. Consider an interactive public fare ad for a single Toronto–Montréal–Paris service. Assume a mandatory published per-passenger charge (s. 26) payable in Paris and uncollected by the advertiser. Only the FR reading includes that fee in the ad. Both include a fee at Montréal if the connection counts as both arrival and departure.
+EN names origin or departure, FR departure or arrival. Consider an interactive public fare ad for a single Toronto–Montréal–Paris service. Assume a mandatory published per-passenger charge (s. 26) payable in Paris and uncollected by the advertiser. Only the literal FR reading includes that fee in the ad. Both include a fee at Montréal if the connection counts as both arrival and departure.
+
+The [former Air Transportation Regulations, s. 135.8(1)(f)](https://laws-lois.justice.gc.ca/eng/regulations/SOR-88-58/20121214/P1TT3xt3.html) used the same English wording. The [Agency’s 2014 interpretation note](https://otc-cta.gc.ca/eng/publication/air-transportation-regulations-air-services-price-advertising-interpretation-note?wbdisable=true) included fees payable at departure, in transit and on arrival. The model therefore leaves open whether the advertiser may omit the Paris fee.
 
 Le point d’arrivée figure expressément à l’alinéa f) en français. L’alinéa b) mentionne aussi la destination en anglais. Il reste à vérifier la portée de cette différence pour le service annoncé. Une publicité non interactive qui indique où obtenir facilement tous les renseignements requis bénéficie de l’exception du paragraphe (5) pour les alinéas (1)d) à f) dans les deux lectures. Les frais par personne sont fictifs.
+
+Dans les deux langues, la [note d’interprétation de l’Office de 2014](https://otc-cta.gc.ca/fra/publication/reglement-sur-transports-aeriens-publicite-des-prix-des-services-aeriens-note) sur l’ancien alinéa 135.8(1)f) du Règlement sur les transports aériens visait les frais payables au départ, en transit et à l’arrivée. La comparaison des libellés ne suffit donc pas à conclure que l’annonceur peut omettre les frais exigibles à Paris.
 
 ## 19 · Earlier flight / Vol avancé · [EN 17(1)(a)(i), 18(1)](sources/SOR-2019-150.en.txt#L224-L245) · [FR 17(1)a)(i), 18(1)](sources/DORS-2019-150.fr.txt#L224-L245)
 

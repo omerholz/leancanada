@@ -2,6 +2,20 @@
 
 Formalizing and reviewing Canadian laws, regulations, institutions, public programs, and standards in [Lean 4](https://lean-lang.org/) to machine-check invariants and uncover edge cases, drafting gaps, unintended incentives, and English/French bilingual divergences.
 
+## What we discovered
+
+**Canada’s Air Passenger Protection Regulations · July 2025**
+Change one fact and compare the answers. These two examples have the clearest differences in wording among the five we reviewed.
+
+| [Must the airline offer to let you off?](law/federal/regulations/sor-2019-150-appr/FINDINGS.md#tarmac) | [Must an ad disclose a fee paid on arrival?](law/federal/regulations/sor-2019-150-appr/FINDINGS.md#fees) |
+|---|---|
+| Three hours after the doors close, takeoff is forecast for **3 h 45** after closure. The regulation calls for an offer in this example. The agency guide’s explanation allows an exception. | On a Toronto–Montréal–Paris trip, a mandatory fee paid in **Paris** falls under the literal French wording of paragraph 28(1)(f). The English list omits arrival. |
+| Move the forecast one minute either way and the readings agree. [Compare the three forecasts →](law/federal/regulations/sor-2019-150-appr/FINDINGS.md#tarmac) | Move the fee to **Montréal**, a connection, and both readings include it. [Compare both languages →](law/federal/regulations/sor-2019-150-appr/FINDINGS.md#fees) |
+
+**[Review all five findings](law/federal/regulations/sor-2019-150-appr/FINDINGS.md)** · **[Lire les cinq constats](law/federal/regulations/sor-2019-150-appr/CONSTATS.md)** · [Try a case offline](law/federal/regulations/sor-2019-150-appr/README.md#try-a-case)
+
+The confidence labels describe our editorial assessment of the wording. Lean checks the stated scenarios. A passenger’s legal rights still depend on interpretation and the facts.
+
 ## Repository Structure
 
 This repository is organized as a multi-domain monorepo designed to scale across both **legal** and **non-legal** Canadian projects. Each project lives in its own self-contained Lean 4 / Lake package directory with its own `lean-toolchain`, `lakefile.toml`, pinned primary sources, and verification theorems.
