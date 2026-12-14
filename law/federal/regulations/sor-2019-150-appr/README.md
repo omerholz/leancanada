@@ -4,6 +4,8 @@
 
 [What the proofs teach us](LESSONS.md) · [Bilingual analysis](bilingual-review.md) · [Theorem index](THEOREMS.md) · [Sources and authority register](sources/README.md)
 
+[Four illustrated findings](infographics/README.md) · [English PDF](infographics/appr-en.pdf) · [PDF en français](infographics/rppa-fr.pdf)
+
 ## Try a case
 
 Open [explorer/index.html](explorer/index.html) in a browser from a local checkout. Choose English or French, then change one input at a time. The explorer compares two scenarios and highlights changed outputs. It works offline without installing Lean. Its source links point into the checkout. A browser may download a Lean file when you follow a link.
