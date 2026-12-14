@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Air passenger protections · Lean Canada</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="results.js"></script>
+  <script defer src="findings.js"></script>
+  <script defer src="explorer.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><strong>Lean Canada</strong><span id="instrument"></span></div>
+    <nav id="modes">
+      <a id="try-mode" href="#case/tarmac"></a>
+      <a id="review-mode" href="#review"></a>
+      <a id="compare-mode" href="#notice"></a>
+    </nav>
+    <button id="language" lang="fr">Français</button>
+  </header>
+  <noscript><a href="../FINDINGS.md">Read the five findings</a> · <a href="../CONSTATS.md">Lire les cinq constats</a></noscript>
+  <main id="case-view" hidden>
+    <nav id="topics"></nav>
+    <div class="meta" id="case-topic"></div>
+    <h1 id="case-title"></h1>
+    <p id="case-facts"></p>
+    <fieldset>
+      <legend id="choice-label"></legend>
+      <div id="options"></div>
+    </fieldset>
+    <div role="status" aria-atomic="true">
+      <div id="outcomes"></div>
+      <p id="takeaway"><strong></strong> <span></span></p>
+    </div>
+    <div class="actions">
+      <a id="case-link"></a>
+      <button id="copy" type="button"></button>
+      <span id="copied" role="status"></span>
+      <input id="fallback-url" readonly hidden>
+    </div>
+    <details id="case-evidence">
+      <summary></summary>
+      <div id="case-sources"></div>
+    </details>
+  </main>
+  <main id="review-view" hidden>
+    <div class="meta" id="review-topic"></div>
+    <h1></h1>
+    <p id="review-scope"></p>
+    <div id="register"></div>
+  </main>
+  <main id="compare" hidden>
+    <nav id="comparisons"></nav>
+    <article>
+      <div class="meta" id="section"></div>
+      <h1></h1>
+      <p id="facts"></p>
+      <div class="controls">
+        <label id="variant"><span></span><select id="variant-select"></select></label>
+        <label><span id="label-a"></span><select id="a"></select></label>
+        <label><span id="label-b"></span><select id="b"></select></label>
+      </div>
+      <table>
+        <thead><tr><th scope="col" id="result"></th><th scope="col">A</th><th scope="col">B</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="summary"><strong role="status"></strong><button id="reset"></button></div>
+      <aside>
+        <h2></h2>
+        <p id="lesson"></p>
+        <p id="limits"></p>
+      </aside>
+      <details>
+        <summary></summary>
+        <div id="evidence"></div>
+      </details>
+    </article>
+  </main>
+  <footer></footer>
+</body>
+</html>

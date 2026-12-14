@@ -1,0 +1,105 @@
+@page { size: 8in 10in; margin: 0 }
+:root {
+  --ink: #102e46;
+  --teal: #006e79;
+  --red: #bd3918;
+  --paper: #fff9ed;
+  --muted: #435f6c;
+  --rule: #bbc9c5;
+}
+* { box-sizing: border-box; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+body, h1, p { margin: 0 }
+body { font: 500 36px/1.25 DM, sans-serif; color: var(--ink) }
+.poster {
+  background: var(--paper);
+  width: 1200px;
+  height: 1500px;
+  break-after: page;
+  display: grid;
+  grid-template-rows: 84px 296px 1fr 132px;
+}
+header, footer { background: var(--ink); color: var(--paper); padding: 0 70px }
+header { display: flex; gap: 20px; align-items: center }
+header svg { color: #ff7043; margin-top: 6px }
+header b { font-size: 28px; letter-spacing: 3px; font-weight: 900 }
+header span, header strong, .measure, .axis {
+  font: 600 24px/1.2 Plex, monospace; text-transform: uppercase; letter-spacing: 1.45px;
+}
+header span { color: #c2e3e4; margin-left: 11px; padding-left: 31px; border-left: 2px solid #7ba3ab }
+header strong { margin-left: auto }
+.art { background-size: 1200px auto; background-repeat: no-repeat }
+main { margin: 0 72px; display: grid; grid-template-rows: 156px 166px 461px 1fr }
+h1 {
+  align-self: center;
+  white-space: nowrap;
+  font: 660 114px/1.15 Fraunces, serif;
+  font-variation-settings: "opsz" 53;
+  letter-spacing: -.015em;
+  word-spacing: .015em;
+  padding-top: 13px;
+}
+em { font-style: normal; color: var(--red) }
+.p2 h1 { font-size: 86px }
+.p3 h1 { font-size: 95px }
+:lang(fr) .p2 h1 { font-size: 78px }
+:lang(fr) .p3 h1 { font-size: 80px }
+.intro, .lesson { text-wrap: pretty; letter-spacing: -.25px }
+.intro { font-size: 36px; line-height: 1.29 }
+:lang(fr) .intro { font-size: 33px }
+.chart { border-top: 3px solid var(--ink); padding-top: 23px }
+.measure { font-size: 25px; letter-spacing: 1.4px; color: var(--muted) }
+.axis { text-align: center; color: var(--muted); font-size: 23px; margin-top: 9px }
+.chart svg { display: block; width: 100% }
+.guide, .tick { fill: none; stroke: var(--rule); stroke-width: 2; stroke-dasharray: 7 8 }
+.step { stroke: var(--teal); stroke-width: 10; fill: none }
+.step.red { fill: none; stroke: var(--red) }
+circle { stroke: var(--paper); stroke-width: 4 }
+text { text-anchor: middle; fill: var(--ink) }
+.price { font-size: 81px; font-weight: 900; letter-spacing: -2px }
+.time { font-family: Plex; font-size: 38px }
+.teal { color: var(--teal); fill: var(--teal) }
+.red { color: var(--red); fill: var(--red) }
+.navy { color: var(--ink) }
+table { border-collapse: collapse; margin-top: 24px; width: 100%; table-layout: fixed }
+th, td { line-height: 1.07; padding: 10px 14px; font-size: 36px; text-align: center; font-weight: 750 }
+th:first-child { width: 34%; text-align: left; padding-left: 0 }
+thead th { font: 600 39px/1.12 Plex, monospace; height: 85px; vertical-align: middle }
+thead th:first-child { font: 600 28px/1.1 DM; color: var(--muted) }
+tbody tr { border-top: 2px solid var(--rule); height: 123px }
+td { background-color: #ecf1eb; border-left: 5px solid var(--paper); font-size: 44px }
+td b, td span { display: block; font-size: 34px; font-weight: 600 }
+td span { margin-top: 6px }
+td .teal, td .red { font-weight: 900 }
+:lang(fr) td b, :lang(fr) td span { font-size: 31px }
+.runway td { background-color: transparent; font-size: 48px; border-left: 0 }
+.runway th:first-child { width: 38% }
+.runway thead th:first-child { font-size: 27px }
+.runway thead th { font-size: 36px }
+.runway small { display: block; font: 500 28px/1.2 DM; margin-top: 6px; color: var(--muted) }
+.runway .focus { background-color: #ffdec6 }
+.runway thead th:nth-child(3) { color: #a0330c; border-top: 6px solid var(--red) }
+.legend { display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 30px; font-weight: 700; letter-spacing: -.7px }
+:lang(fr) .legend { font-size: 26px }
+.legend span { display: flex; align-items: center; gap: 12px }
+i { display: inline-block; background: currentColor }
+.legend i { width: 25px; height: 25px }
+.group { display: grid; grid-template-columns: 239px 695px; align-items: center; padding: 10px 0; height: 121px }
+.group + .group { border-top: 2px solid var(--rule) }
+.group b { font-size: 34px; letter-spacing: -1.2px }
+.bar { display: flex; align-items: center; gap: 15px; height: 33px; font-size: 28px; font-weight: 770; letter-spacing: -.65px; white-space: nowrap }
+.bar i { height: 21px; flex-shrink: 0 }
+.lesson {
+  align-self: stretch;
+  border-top: 3px solid var(--ink);
+  font-size: 34px;
+  line-height: 1.24;
+  padding: 28px 0 24px;
+  width: 100%;
+}
+.lesson strong { font-weight: 850 }
+:lang(fr) .lesson { font-size: 32px }
+footer { display: flex; flex-direction: column; justify-content: center; gap: 12px; font-size: 26px }
+footer div { display: flex; justify-content: space-between; align-items: center }
+footer a { color: inherit; text-underline-offset: .18em; text-decoration-thickness: 1px }
+footer code { color: #bbe1e3; font: 600 23px Plex, monospace }
+footer div + div { color: #daeaed; font-size: 25px }
