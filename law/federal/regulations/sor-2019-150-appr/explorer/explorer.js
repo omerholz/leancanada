@@ -142,9 +142,15 @@ function displayRows() {
   $('#compare [role="status"]').textContent = t(["Δ Differences", "Δ Différences"]) + " · " + changes + " / " + page.fields.length;
 }
 
+// Public reading copy corresponding to this edition, independent of the PR branch.
+// Refresh this revision if the findings or their linked evidence change.
+const edition = "https://github.com/omerholz/leancanada/blob/37c1af531259f2b6fde0eb259411a0c945bb9152/" +
+  "law/federal/regulations/sor-2019-150-appr/";
+
 function link(href, label) {
   const a = document.createElement("a");
-  a.href = href;
+  a.href = document.documentElement.hasAttribute("data-portable") && href.startsWith("../")
+    ? edition + href.slice(3) : href;
   a.textContent = label;
   return a;
 }
@@ -219,18 +225,18 @@ function confidence(level) {
 }
 
 function reviewLink(id) {
-  return "../" + t(["FINDINGS.md", "CONSTATS.md"]) + "#" + id;
+  return edition + t(["FINDINGS.md", "CONSTATS.md"]) + "#" + id;
 }
 
 // Never put a reader's local filesystem path on the clipboard.
 function setShareLink(id, value) {
   const online = ["http:", "https:"].includes(location.protocol);
-  $("#copy").hidden = !online;
-  $("#copy").textContent = t(["Copy scenario link", "Copier le lien du scénario"]);
+  $("#copy").textContent = online ? t(["Copy scenario link", "Copier le lien du scénario"])
+    : t(["Copy GitHub link", "Copier le lien GitHub"]);
   $("#copied").textContent = "";
   $("#fallback-url").hidden = true;
-  $("#fallback-url").ariaLabel = t(["Scenario link", "Lien du scénario"]);
-  $("#fallback-url").value = online ? new URL(route("case/" + id, value), location.href).href : "";
+  $("#fallback-url").ariaLabel = t(["Shareable link", "Lien à partager"]);
+  $("#fallback-url").value = online ? new URL(route("case/" + id, value), location.href).href : reviewLink(id);
 }
 
 $("#copy").onclick = async () => {
@@ -332,7 +338,7 @@ function renderCase(id, requested, keep) {
   const selected = f.values.find(v => (v === null ? "refund" : String(v)) === requested);
   selectValue(id, selected === undefined ? f.initial : selected);
   $("#case-link").href = reviewLink(id);
-  $("#case-link").textContent = t(["Read the finding", "Lire le constat"]);
+  $("#case-link").textContent = t(["Read the finding on GitHub", "Lire le constat sur GitHub"]);
   if (!keep) $("#case-evidence").open = false;
   $("#case-evidence summary").textContent = t(["Evidence and confidence", "Sources et degré de confiance"]);
   $("#case-sources").replaceChildren(

@@ -5,14 +5,17 @@ Formalizing and reviewing Canadian laws, regulations, institutions, public progr
 ## What we discovered
 
 **Canada’s Air Passenger Protection Regulations · July 2025**
-Change one fact and compare the answers. These two examples have the clearest differences in wording among the five we reviewed.
+
+Change one fact and compare the answers. These two examples show how a single word can change the result in the model.
 
 | [Must the airline offer to let you off?](law/federal/regulations/sor-2019-150-appr/FINDINGS.md#tarmac) | [Must an ad disclose a fee paid on arrival?](law/federal/regulations/sor-2019-150-appr/FINDINGS.md#fees) |
 |---|---|
 | Three hours after the doors close, takeoff is forecast for **3 h 45** after closure. The regulation calls for an offer in this example. The agency guide’s explanation allows an exception. | On a Toronto–Montréal–Paris trip, a mandatory fee paid in **Paris** falls under the literal French wording of paragraph 28(1)(f). The English list omits arrival. |
 | Move the forecast one minute either way and the readings agree. [Compare the three forecasts →](law/federal/regulations/sor-2019-150-appr/FINDINGS.md#tarmac) | Move the fee to **Montréal**, a connection, and both readings include it. [Compare both languages →](law/federal/regulations/sor-2019-150-appr/FINDINGS.md#fees) |
 
-**[Review all five findings](law/federal/regulations/sor-2019-150-appr/FINDINGS.md)** · **[Lire les cinq constats](law/federal/regulations/sor-2019-150-appr/CONSTATS.md)** · [Try a case offline](law/federal/regulations/sor-2019-150-appr/README.md#try-a-case)
+**[Try a case · Download the bilingual explorer](law/federal/regulations/sor-2019-150-appr/appr-explorer.zip?raw=true)** · [Review all five findings](law/federal/regulations/sor-2019-150-appr/FINDINGS.md) · [Lire les cinq constats](law/federal/regulations/sor-2019-150-appr/CONSTATS.md)
+
+Unzip and open `Lean-Canada-APPR.html` in your browser. No installation required.
 
 The confidence labels describe our editorial assessment of the wording. Lean checks the stated scenarios. A passenger’s legal rights still depend on interpretation and the facts.
 

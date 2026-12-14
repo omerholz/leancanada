@@ -1,12 +1,15 @@
 """Verify or refresh the local explorer's Lean output and declaration links."""
 import argparse
+from io import BytesIO
 import json
 from pathlib import Path
 import re
 import subprocess
+from zipfile import ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "explorer" / "results.js"
+DOWNLOAD = ROOT / "appr-explorer.zip"
 
 # One or more supporting proofs per page. Links point into this checkout.
 PROOFS = {
@@ -65,12 +68,41 @@ def generate():
             "const excerpts = " + json.dumps(excerpts(), ensure_ascii=False, indent=2) + ";\n")
 
 
+def portable_download(results):
+    """One offline HTML file. GitHub serves a ZIP as a download on all platforms."""
+    directory = OUT.parent
+    html = (directory / "index.html").read_text(encoding="utf-8")
+    html = html.replace('<html lang="en">', '<html lang="en" data-portable>')
+    css = (directory / "style.css").read_text(encoding="utf-8")
+    html = html.replace('<link rel="stylesheet" href="style.css">', f"<style>\n{css}</style>")
+    scripts = []
+    for name in ("results.js", "findings.js", "explorer.js"):
+        tag = f'<script defer src="{name}"></script>'
+        if html.count(tag) != 1:
+            raise ValueError(f"Update offline packaging for {name}")
+        html = html.replace(tag, "")
+        source = results if name == OUT.name else (directory / name).read_text(encoding="utf-8")
+        scripts.append(f"<script>\n{source}</script>\n")
+    # Inline scripts have no defer attribute. Run them after their target elements.
+    html = html.replace("</body>", "".join(scripts) + "</body>")
+    archive = BytesIO()
+    with ZipFile(archive, "w") as output:
+        # A fixed timestamp and stored bytes avoid host or compressor differences.
+        entry = ZipInfo("Lean-Canada-APPR.html")
+        entry.create_system = 3
+        entry.external_attr = 0o100644 << 16
+        output.writestr(entry, html.encode("utf-8"))
+    return archive.getvalue()
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write", action="store_true")
     result = generate()
-    if parser.parse_args().write:
-        OUT.write_text(result)
-    elif not OUT.exists() or result != OUT.read_text():
-        raise SystemExit("Stale explorer data. Run python3 scripts/explorer.py --write")
-    print("Explorer data and proof links match Lean")
+    write = parser.parse_args().write
+    for path, content in [(OUT, result.encode("utf-8")), (DOWNLOAD, portable_download(result))]:
+        if write:
+            path.write_bytes(content)
+        elif not path.exists() or path.read_bytes() != content:
+            raise SystemExit(f"Stale {path.name}. Run python3 scripts/explorer.py --write")
+    print("Explorer data and proof links match Lean. Offline download verified.")

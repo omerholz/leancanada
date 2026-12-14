@@ -19,7 +19,9 @@ The reviews group the five drafting questions by editorial confidence. Each incl
 
 ## Try a case
 
-Open [explorer/index.html](explorer/index.html) in a browser from a local checkout. GitHub displays the HTML source. The explorer works offline without installing Lean. Choose English or French, then try the [tarmac forecast](explorer/index.html#case/tarmac) or [airport fee](explorer/index.html#case/fees). Change one fact at a time. Use **Review all five** to see the drafting questions, sources and proofs.
+[Download the bilingual explorer](appr-explorer.zip?raw=true), unzip it and open `Lean-Canada-APPR.html` in a browser. From a local checkout, open [explorer/index.html](explorer/index.html) directly. Both work offline without installing Lean. Choose English or French, then try the [tarmac forecast](explorer/index.html#case/tarmac) or [airport fee](explorer/index.html#case/fees). Change one fact at a time. Use **Review all five** to see the drafting questions.
+
+**Evidence and confidence** shows both statutory excerpts offline. In a local file, **Copy GitHub link** shares a permanent bilingual review in the selected language with all input choices for that finding. From a web server, **Copy scenario link** includes the selected input and language. For example, `#case/fees?lang=fr&value=YUL` opens the Montréal comparison in French. The download links to GitHub for the full source files and proofs.
 
 **More comparisons** keeps the original two-scenario explorer available. Its source links point into the checkout. A browser may download a Lean file when you follow a link.
 
@@ -29,7 +31,7 @@ Open [explorer/index.html](explorer/index.html) in a browser from a local checko
 - [Proposed changes to denied boarding](explorer/index.html#boarding) and [later flights](explorer/index.html#knockOn) — Compare the snapshot with the December 2024 proposal.
 - [Tarmac](explorer/index.html#tarmac) and [waiting time](explorer/index.html#waiting) — Compare readings of a time limit and a starting point.
 
-**En français.** Ouvrez [l’explorateur](explorer/index.html) en local et choisissez « Français ». Chaque résultat provient du modèle Lean. Les cas illustrent des lectures possibles du règlement. Consultez la [lecture bilingue](bilingual-review.md) pour les hypothèses et les questions en suspens. Les comparaisons avec le projet de 2024 demeurent distinctes du règlement archivé.
+**En français.** [Téléchargez l’explorateur](appr-explorer.zip?raw=true), décompressez le fichier et ouvrez `Lean-Canada-APPR.html` dans votre navigateur. Choisissez « Français » puis « Les cinq constats ». Les extraits du règlement sont accessibles hors ligne. « Copier le lien GitHub » permet de partager le constat en français. Chaque résultat provient du modèle Lean. Consultez la [lecture bilingue](bilingual-review.md) pour les hypothèses et les questions en suspens.
 
 ## Case register
 
@@ -98,4 +100,4 @@ npx playwright install chromium
 node scripts/test-explorer.cjs
 ```
 
-Set `CHROMIUM_PATH` to use an existing browser executable.
+Set `CHROMIUM_PATH` to use an existing browser executable. The verification command above also checks that the downloadable HTML matches the local explorer. When publishing a revised set of findings, update the `edition` permalink in `explorer/explorer.js` to the commit containing the reviewed texts and proofs before regenerating the download.

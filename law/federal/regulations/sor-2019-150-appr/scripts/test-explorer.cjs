@@ -4,7 +4,7 @@ const { join } = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { chromium } = require("playwright");
 
-const explorer = pathToFileURL(join(__dirname, "../explorer/index.html")).href;
+const explorer = pathToFileURL(process.argv[2] || join(__dirname, "../explorer/index.html")).href;
 const defaults = { tarmac: 1, fees: 1, refund: 0, packages: 0, downgrade: 0 };
 
 async function visit(page, hash, lang) {
@@ -55,6 +55,19 @@ async function finding(page, id, lang) {
   assert.match(links, /\.lean#L\d+/);
   assert.match(links, /SOR-2019-150/);
   assert.match(links, /DORS-2019-150/);
+  await page.click("#case-evidence summary");
+  assert.ok(await page.locator("#case-evidence [lang=en-CA]").count() > 0);
+  assert.ok(await page.locator("#case-evidence [lang=fr-CA]").count() > 0);
+  await checkWidth(page);
+  await page.click("#case-evidence summary");
+  // Denied clipboard permission must still provide a public address, never a local path.
+  await page.click("#copy");
+  const fallback = page.locator("#fallback-url");
+  assert.ok(await fallback.isVisible());
+  const shared = new URL(await fallback.inputValue());
+  assert.equal(shared.origin, "https://github.com");
+  assert.equal(shared.hash, "#" + id);
+  assert.ok(shared.pathname.endsWith(lang === "en" ? "/FINDINGS.md" : "/CONSTATS.md"));
   const results = [];
   for (const button of await choices.all()) {
     await button.click();
@@ -118,6 +131,7 @@ async function main() {
     const errors = [];
     for (const lang of ["en", "fr"]) {
       const page = await browser.newPage({ locale: lang + "-CA" });
+      await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
       page.setDefaultTimeout(5000);
       page.on("pageerror", error => errors.push(page.url() + " " + error));
       for (const width of [320, 1200]) {
