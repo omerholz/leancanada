@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.lean text diff=lean
+*.xml text
+*.md text
