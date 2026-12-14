@@ -1,134 +1,175 @@
-import Appr.Basic
+import Appr.Obligations
 
 /-!
-# Bilingual Equivalence Verification — English (SOR/2019-150) vs. French (DORS/2019-150)
+# Readings of selected English and French clauses
 
-Under s. 133 of the *Constitution Act, 1867* and s. 13 of the *Official Languages Act*,
-both the English and French versions of Canadian federal regulations are equally authoritative.
-
-This module formalizes selected provisions **independently** from the exact English text
-(`sources/SOR-2019-150.en.txt`) and the exact French text (`sources/DORS-2019-150.fr.txt`)
-so `Appr/Issues.lean` can formally prove concrete divergences between the two authoritative texts:
-
-1. **s. 18.1(2)** — Lower class of service refund:
-   - EN: *"refund **the difference in the cost** of the applicable portion of the ticket"*
-   - FR: *"rembourse **la portion applicable du titre de transport**"* (omits price difference!)
-
-2. **s. 28(1)(f)** — Advertising disclosure of uncollected published taxes/fees:
-   - EN: *"must be paid **at the point of origin or departure**"*
-   - FR: *"doivent être payés **au point de départ ou d'arrivée**"* (departure or ARRIVAL!)
-
-3. **s. 17(1)(a)(i) & s. 18(1)** — Rebooking departure window:
-   - EN: *"departs **within nine hours / 48 hours of** the departure time"* (symmetric: `|t - t₀| ≤ w`)
-   - FR: *"dont le départ a lieu **dans les neuf / quarante-huit heures suivant** l'heure de départ"*
-     (strictly after: `t₀ ≤ t ≤ t₀ + w`)
-
-4. **s. 17(1)(a)(ii)** — 48-hour competitor rebooking anchor timestamp:
-   - EN: *"departs within 48 hours **of the departure time that is indicated on that original ticket**"*
-   - FR: *"dont le départ a lieu **dans les quarante-huit heure** [sic]"* (omits anchor timestamp!)
-
-5. **s. 27(2)(b)** — Advertising exemption for package travel:
-   - EN: *"any accommodation, surface transportation or **entertainment activity**"*
-   - FR: *"tout hébergement, transport terrestre ou **autre activité**"* (any other activity!)
-
-6. **s. 15(1)** — Volunteer solicitation before denying boarding:
-   - EN: *"asked **all passengers** if they are willing to give up their seat"*
-   - FR: *"demandé **aux autres passagers** si l'un d'eux accepterait de laisser son siège"*
-
-7. **s. 14(1)** — Two-hour wait threshold for food/drink/communication:
-   - EN: *"a **passenger has waited** two hours after the departure time"*
-   - FR: *"**il s'est écoulé** deux heures depuis l'heure de départ"* (clock elapsed regardless of waiting)
+Each comparison takes common facts. The functions encode possible readings of the
+pinned texts. See `bilingual-review.md` for the wording, context and open questions.
 -/
 
 namespace Appr.Bilingual
 
-/-! ### 1. Section 18.1(2): Refund for Lower Class of Service -/
+/-- Section 18.1(2). Assume alternate travel in a lower class, with comparable
+prices for the affected portion of the ticket. -/
+structure Downgrade where
+  original : CAD
+  lower : CAD
+  ordered : lower ≤ original
 
-/-- EN s. 18.1(2): "refund the difference in the cost of the applicable portion of the ticket." -/
-def s18_1_2_refund_EN (origPortionPrice lowerClassPortionPrice : CAD) : CAD :=
-  origPortionPrice - lowerClassPortionPrice
+/-- Section 18.1(2) EN, also the fare-difference reading in the French CTA guide. -/
+def Downgrade.fareDifference (d : Downgrade) : CAD := d.original - d.lower
 
-/-- FR art. 18.1(2): "rembourse la portion applicable du titre de transport."
-Omits "la différence de prix" (compare FR art. 22(3) which explicitly writes "la différence de prix"). -/
-def s18_1_2_refund_FR (origPortionPrice _lowerClassPortionPrice : CAD) : CAD :=
-  origPortionPrice
+/-- Article 18.1(2) FR. One hypothesis takes the applicable portion to mean
+the whole price of the affected segment. -/
+def Downgrade.wholePortionHypothesis (d : Downgrade) : CAD := d.original
 
-/-! ### 2. Section 28(1)(f): Uncollected Published Taxes/Fees in Advertisements -/
+/-- The two textual readings used for the advertising comparisons below. -/
+inductive AdReading where
+  | en
+  | fr
 
-inductive PaymentLocation where
-  | origin
-  | departure
-  | arrival
-  deriving Repr, DecidableEq, BEq
+/-- Section 27(2)(b). Restrict packages to air travel plus one activity.
+The English and French qualifiers are separate factual judgments. -/
+structure Activity where
+  entertainment : Bool
+  incidentalToFlight : Bool
+  relatedToFlight : Bool
 
-/-- EN s. 28(1)(f): "must be paid at the point of origin or departure" -/
-def s28_1_f_mustDisclose_EN (loc : PaymentLocation) : Bool :=
-  loc == .origin || loc == .departure
+/-- Section 27. Public passenger fares advertised by the seller. Excludes
+cargo, negotiated private fares and media providers. An empty activity
+means a flight alone. Connections can be both arrivals and departures. -/
+structure PriceAd where
+  origin : String
+  originInCanada : Bool
+  connections : List String
+  destination : String
+  activity : Option Activity
+  interactive : Bool
+  /-- Section 28(5)(b). The ad names an accessible source for all s. 28(1) details. -/
+  pointsToCompleteInfo : Bool
 
-/-- FR art. 28(1)f): "doivent être payés au point de départ ou d'arrivée" -/
-def s28_1_f_mustDisclose_FR (loc : PaymentLocation) : Bool :=
-  loc == .departure || loc == .arrival
+/-- Section 27(1)–(2)(b). Read EN as limited to entertainment activities
+and FR "autre activité" as including other activities unrelated to the flight. -/
+def PriceAd.covered (ad : PriceAd) (reading : AdReading) : Bool :=
+  ad.originInCanada && match ad.activity, reading with
+  | none, _ => true
+  | some a, .en => !(a.entertainment && !a.incidentalToFlight)
+  | some a, .fr => a.relatedToFlight
 
-/-! ### 3. Sections 17(1)(a)(i) and 18(1): "within X hours of" (EN) vs. "dans les X heures suivant" (FR) -/
+/-- Section 28(1)(f). The assumed charge and the airport where it must be paid. -/
+structure Charge where
+  airport : String
+  published : Bool
+  collectedByAdvertiser : Bool
+  mandatoryForPassenger : Bool
 
-/-- EN s. 17(1)(a)(i) / s. 18(1): "within `windowMin` of `origDep`" — symmetric interval around `origDep`. -/
-def rebookWindowSatisfied_EN (origDep newDep : Timestamp) (windowMin : Minutes) : Bool :=
-  (newDep - origDep).natAbs ≤ windowMin
+/-- Sections 28(1)(f) and 28(5). Only inclusion in the ad itself is tested.
+Assume a connection counts as a departure and an arrival for these purposes. -/
+def PriceAd.mustInclude (ad : PriceAd) (reading : AdReading) (fee : Charge) : Bool :=
+  ad.covered reading && fee.published && !fee.collectedByAdvertiser &&
+    fee.mandatoryForPassenger && (ad.interactive || !ad.pointsToCompleteInfo) &&
+    match reading with
+    | .en => fee.airport == ad.origin || ad.connections.contains fee.airport
+    | .fr => fee.airport == ad.origin || ad.connections.contains fee.airport ||
+             fee.airport == ad.destination
 
-/-- FR art. 17(1)a)(i) / art. 18(1): "dans les `windowMin` suivant `origDep`" — strictly non-negative offset. -/
-def rebookWindowSatisfied_FR (origDep newDep : Timestamp) (windowMin : Minutes) : Bool :=
-  origDep ≤ newDep && newDep ≤ origDep + (windowMin : Int)
+/-- Sections 17(1)(a) and 18(1). Assume a reasonable route from the same
+airport to the ticketed destination. All times use the same minute scale. -/
+structure FlightOffer where
+  original : Timestamp
+  decision : Timestamp
+  readyAtGate : Timestamp
+  gateCloses : Timestamp
+  departure : Timestamp
+  seatAvailable : Bool
 
-/-! ### 4. Section 17(1)(a)(ii): Missing Anchor Timestamp in French -/
+/-- Practical feasibility check for these examples. Both the decision and
+the passenger's presence at the gate precede gate closure. -/
+def FlightOffer.feasible (f : FlightOffer) : Bool :=
+  f.seatAvailable && f.decision < f.gateCloses && f.readyAtGate < f.gateCloses &&
+    f.gateCloses < f.departure
 
-/-- EN s. 17(1)(a)(ii): explicitly anchored to `origDep` ("within 48 hours of the departure time
-that is indicated on that original ticket"). -/
-def s17_1_a_ii_deadline_EN (origDep : Timestamp) : Timestamp :=
-  origDep + (hours 48 : Int)
+/-- Section 17(1)(a)(i) or 18(1), assuming the next available own/partner
+flight. EN "within" admits a symmetric reading as a hypothesis. FR "suivant"
+suggests a forward window, also plausible in EN. Both include the original time. -/
+inductive WindowReading where
+  | symmetric
+  | forward
 
-/-- FR art. 17(1)a)(ii): says only "dans les quarante-huit heure" [sic], omitting the anchor.
-If anchored to `rebookingDecisionTime` (or notice time), it diverges whenever `anchor ≠ origDep`. -/
-def s17_1_a_ii_deadline_FR_anchoredTo (anchor : Timestamp) : Timestamp :=
-  anchor + (hours 48 : Int)
+def FlightOffer.withinWindow (f : FlightOffer) (reading : WindowReading) (w : Minutes) : Bool :=
+  f.feasible && (f.departure - f.original).natAbs ≤ w &&
+    match reading with
+    | .symmetric => true
+    | .forward => f.original ≤ f.departure
 
-/-! ### 5. Section 27(2)(b): Package Travel Advertising Exemption -/
+/-- Section 17(1)(a)(ii), assuming no qualifying s. 17(1)(a)(i) reservation.
+EN and the French CTA guide use scheduled departure. Decision time is a
+hypothetical alternative for the locally unstated reference time in FR. -/
+inductive DeadlineAnchor where
+  | scheduledDeparture
+  | decisionTime
 
-inductive BundledComponent where
-  | accommodation
-  | surfaceTransportation
-  | entertainmentActivity
-  | medicalOrEducationalOrConferenceActivity
-  deriving Repr, DecidableEq, BEq
+/-- Section 17(1)(a)(ii). Compare forward windows with different anchors.
+Case 19 separately considers departures before the original time. -/
+def FlightOffer.byCompetitorDeadline (f : FlightOffer) (anchor : DeadlineAnchor) : Bool :=
+  let start := match anchor with
+    | .scheduledDeparture => f.original
+    | .decisionTime => f.decision
+  f.feasible && start ≤ f.departure && f.departure ≤ start + (hours 48 : Int)
 
-/-- EN s. 27(2)(b): exempts accommodation, surface transportation, or entertainment activity. -/
-def s27_2_b_exempt_EN (comp : BundledComponent) (nonIncidental : Bool) : Bool :=
-  nonIncidental && match comp with
-  | .accommodation | .surfaceTransportation | .entertainmentActivity => true
-  | .medicalOrEducationalOrConferenceActivity => false
+/-- Sections 1(3), 15(1) and 15(4). Assume a controlled disruption, eligible
+passengers present at the gate, none aboard, and equal boarding priority.
+The roster gives distinct IDs in a predetermined order for breaking ties. -/
+structure BoardingCall where
+  present : List Nat
+  seats : Nat
+  asked : List Nat
+  willing : List Nat
 
-/-- FR art. 27(2)b): exempts accommodation, surface transportation, or *any other activity*
-("ou autre activité qui n'est pas liée au service aérien"). -/
-def s27_2_b_exempt_FR (_comp : BundledComponent) (nonIncidental : Bool) : Bool :=
-  nonIncidental
+/-- Section 15(1). Only a passenger present and asked can volunteer here. -/
+def BoardingCall.volunteers (c : BoardingCall) : List Nat :=
+  c.present.filter fun p => c.asked.contains p && c.willing.contains p
 
-/-! ### 6. Section 15(1): Volunteer Solicitation Scope -/
+/-- Section 15(4). For a one-seat shortage, select a passenger only after
+checking responses. The tie-break is a scenario assumption. -/
+def BoardingCall.selected? (c : BoardingCall) : Option Nat :=
+  if c.present.length == c.seats + 1 && c.volunteers.isEmpty then c.present.head?
+  else none
 
-/-- EN s. 15(1): carrier must have asked *all* passengers (`∀ p ∈ passengers, asked p`). -/
-def s15_1_satisfied_EN (passengers : List Nat) (asked : Nat → Bool) (_denied : Nat) : Bool :=
-  passengers.all asked
+/-- Section 15(1). Audit a completed selection. Compare "all" with a reading
+of "autres" relative to the eventual selection. No selection means no audit. -/
+def BoardingCall.audit? (c : BoardingCall) : Option (Bool × Bool) :=
+  c.selected?.map fun denied =>
+    (c.present.all c.asked.contains, c.present.all fun p => p == denied || c.asked.contains p)
 
-/-- FR art. 15(1): carrier must have asked *the other* passengers (`∀ p ∈ passengers, p ≠ denied → asked p`). -/
-def s15_1_satisfied_FR (passengers : List Nat) (asked : Nat → Bool) (denied : Nat) : Bool :=
-  passengers.all (fun p => p == denied || asked p)
+/-- Sections 12(2)(b) and 14(1)–(3). A checked-in passenger is notified before
+departure and waits continuously at the airport from the indicated time. -/
+structure WaitHistory where
+  scheduled : Timestamp
+  notified : Timestamp
+  waitStarted : Timestamp
+  now : Timestamp
+  revised : Timestamp
+  category : ControlCategory
+  wouldDelayFurther : Bool
 
-/-! ### 7. Section 14(1): Wait-Time Trigger for Delay/Cancellation Treatment -/
+/-- Section 14(1). Personal waiting after scheduled departure is one EN
+hypothesis. Elapsed time is the FR reading and an alternative EN reading. -/
+inductive WaitReading where
+  | personal
+  | elapsed
 
-/-- EN s. 14(1): "a passenger has waited two hours after the departure time" (requires actual waiting). -/
-def s14_1_waitMet_EN (passengerWaitedAfterOrigDep : Minutes) : Bool :=
-  passengerWaitedAfterOrigDep ≥ hours 2
+def WaitHistory.minutes (h : WaitHistory) (reading : WaitReading) : Minutes :=
+  let start := match reading with
+    | .personal => max h.scheduled h.waitStarted
+    | .elapsed => h.scheduled
+  (h.now - start).toNat
 
-/-- FR art. 14(1): "il s'est écoulé deux heures depuis l'heure de départ" (elapsed clock time). -/
-def s14_1_waitMet_FR (clockElapsedSinceOrigDep : Minutes) : Bool :=
-  clockElapsedSinceOrigDep ≥ hours 2
+/-- Sections 11(3)(b), 12(2)(b), 14(1) and 14(3). Check the timeline
+and apply the ordinary meal rule with only the measure of waiting varied. -/
+def WaitHistory.mealDue (h : WaitHistory) (reading : WaitReading) : Bool :=
+  h.notified ≤ h.scheduled && h.scheduled ≤ h.now && h.waitStarted ≤ h.now &&
+    h.now < h.revised && section14MealDue .delay h.category
+      (h.scheduled - h.notified).toNat (h.minutes reading) h.wouldDelayFurther
 
 end Appr.Bilingual

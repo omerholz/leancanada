@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Air passenger protections · Lean Canada</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="results.js"></script>
+  <script defer src="explorer.js"></script>
+</head>
+<body>
+  <header>
+    <strong>Lean Canada</strong>
+    <span id="instrument"></span>
+    <button id="language" lang="fr">Français</button>
+  </header>
+  <main>
+    <noscript>Enable JavaScript to compare scenarios. Activez JavaScript pour comparer les cas.</noscript>
+    <nav></nav>
+    <article>
+      <div class="meta" id="section"></div>
+      <h1></h1>
+      <p id="facts"></p>
+      <div class="controls">
+        <label id="variant"><span></span><select id="variant-select"></select></label>
+        <label><span id="label-a"></span><select id="a"></select></label>
+        <label><span id="label-b"></span><select id="b"></select></label>
+      </div>
+      <table>
+        <thead><tr><th scope="col" id="result"></th><th scope="col">A</th><th scope="col">B</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="summary"><strong role="status"></strong><button id="reset"></button></div>
+      <aside>
+        <h2></h2>
+        <p id="lesson"></p>
+        <p id="limits"></p>
+      </aside>
+      <details>
+        <summary></summary>
+        <div id="evidence"></div>
+      </details>
+    </article>
+  </main>
+  <footer></footer>
+</body>
+</html>

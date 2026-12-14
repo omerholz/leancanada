@@ -1,76 +1,86 @@
 import Appr.Basic
 
 /-!
-# Sections 8 and 9 — Tarmac Delay Obligations & Passenger Disembarkation
+# APPR ss. 8–9 • Opportunity to disembark
 
-Models:
-- Section 8(1)–(2): Tarmac treatment obligations (no geographic restriction)
-- Section 9(1)–(4): Tarmac disembarkation at Canadian airports (3h rule, 3h45 take-off exception)
-
-Highlights:
-- Section 9(2) allows withholding disembarkation "after the flight has landed" if "take-off"
-  is likely within 3h45, without restricting this to a continuing flight for the disembarking passengers.
-- Section 9(1)(a) vs. 9(2) temporal boundary when an imminent take-off estimate slips past 3h45
-  after the 3-hour mark has already passed.
+Each state describes passengers still confined during a tarmac delay. Section 8
+treatment is a prerequisite to the s. 9(2) exception. Its individual services,
+medical assistance and the priority order in s. 9(3) are outside this model.
+The question here is whether to offer disembarkation at the observation time.
 -/
 
 namespace Appr
 
 inductive TarmacPhase where
-  | beforeTakeOff  -- doors closed for take-off (s. 9(1)(a))
-  | afterLanding   -- flight has landed (s. 9(1)(b))
-  deriving Repr, DecidableEq, BEq
+  | beforeTakeOff
+  /-- Is the next takeoff of this aircraft part of this passenger's journey? -/
+  | afterLanding (passengerContinues : Bool)
+  deriving Repr, DecidableEq
 
 structure TarmacState where
   atCanadianAirport : Bool
   phase : TarmacPhase
+  /-- Minutes since door closure for takeoff, or since landing. -/
   elapsedMinutes : Minutes
-  /-- Is it likely that take-off (of the aircraft) will occur `< 3h45` (225 min) from start? -/
-  likelyTakeOffBefore3h45 : Bool
-  /-- Is the passenger at their final destination (i.e. not continuing on the next take-off)? -/
-  atPassengersFinalDestination : Bool
+  /-- A single forecast, in minutes from the same origin, stands in for likelihood.
+      Use none if no takeoff is anticipated. Ignore stale estimates. -/
+  expectedTakeoff : Option Minutes
   canContinueSection8Treatment : Bool
-  disembarkationPossible : Bool -- s. 9(4): safety, security, ATC, customs
-  earlierDisembarkationFeasible : Bool -- s. 9(1)(b) "or at any earlier time if it is feasible"
+  disembarkationPossible : Bool  -- s. 9(4)
+  earlierDisembarkationFeasible : Bool  -- s. 9(1)(b)
   deriving Repr, DecidableEq
 
-/-- Section 8 applies on ANY tarmac delay (foreign or Canadian airport). -/
-def section8Applies (_s : TarmacState) : Bool := true
+/-- Section 9(2) uses a strict bound in both languages. The inclusive alternative
+follows the CTA guide's explanation in section 4. Its annex reproduces the strict text.
+https://otc-cta.gc.ca/eng/publication/tarmac-delay-standards-treatment-and-disembarkation-a-guide -/
+inductive TakeoffCutoff where
+  | strict
+  | inclusive
+  deriving Repr, DecidableEq
 
-/--
-Section 9(2) literal exception ("Take-off imminent"):
-"a carrier is not required to provide an opportunity for passengers to disembark if it is
-likely that take-off will occur less than three hours and 45 minutes after the doors of the
-aircraft are closed for take-off *or after the flight has landed* and the carrier is able to
-continue to provide the standard of treatment referred to in section 8."
+/-- Two readings of whose takeoff counts after landing in s. 9(2). -/
+inductive TakeoffScope where
+  | aircraft
+  | passenger
+  deriving Repr, DecidableEq
 
-Note: The literal text checks neither `phase == .beforeTakeOff` nor `¬atPassengersFinalDestination`!
--/
-def section9_2_excusedLiteral (s : TarmacState) : Bool :=
-  s.likelyTakeOffBefore3h45 && s.canContinueSection8Treatment
+/-- Section 9(2). A carrier must be able to continue s. 8 treatment throughout. -/
+def imminentTakeoff (s : TarmacState) (cutoff : TakeoffCutoff) (scope : TakeoffScope) : Bool :=
+  let relevant := match scope, s.phase with
+    | .passenger, .afterLanding false => false
+    | _, _ => true
+  match s.expectedTakeoff with
+  | none => false
+  | some estimate =>
+    relevant && s.canContinueSection8Treatment && s.elapsedMinutes ≤ estimate &&
+      match cutoff with
+      | .strict => estimate < hours 3 + 45
+      | .inclusive => estimate ≤ hours 3 + 45
 
-/--
-Section 9(1), (2), (4) literal obligation to provide an opportunity to disembark.
--/
-def mustAllowDisembarkationLiteral (s : TarmacState) : Bool :=
-  if !s.atCanadianAirport then false
-  else if !s.disembarkationPossible then false   -- s. 9(4)
-  else if section9_2_excusedLiteral s then false -- s. 9(2)
-  else
+/-- Sections 9(1), (2), (4). By default the duty persists from three hours onward.
+The alternative tests s. 9(1)(a) at exactly three hours only, a hypothesis for
+comparison when a forecast changes. The post-landing rule remains the same. -/
+def mustOfferDisembarkation (s : TarmacState) (cutoff : TakeoffCutoff := .strict)
+    (scope : TakeoffScope := .aircraft) (atThreeHoursOnly : Bool := false) : Bool :=
+  s.atCanadianAirport && s.disembarkationPossible && !imminentTakeoff s cutoff scope &&
     match s.phase with
-    | .beforeTakeOff => s.elapsedMinutes ≥ hours 3
-    | .afterLanding  => s.elapsedMinutes ≥ hours 3 || s.earlierDisembarkationFeasible
+    | .beforeTakeOff =>
+      if atThreeHoursOnly then s.elapsedMinutes == hours 3 else s.elapsedMinutes ≥ hours 3
+    | .afterLanding _ => s.elapsedMinutes ≥ hours 3 || s.earlierDisembarkationFeasible
 
-/--
-Temporal check modeling the 3h00 -> 3h45 slip:
-At `t = 180 min`, `likelyTakeOff = 220 < 225` so s. 9(2) excuses disembarkation at the exact
-3-hour mark. At `t = 215 min`, take-off slips to `230 ≥ 225`.
-Under a point-in-time reading of s. 9(1)(a) ("three hours after..."), `elapsed == 180` is false
-at `t = 215`, leaving an ambiguity on whether disembarkation is immediate or unaddressed.
--/
-def pointInTimeReading_s9_1_a (s : TarmacState) : Bool :=
-  s.atCanadianAirport && s.disembarkationPossible &&
-  !section9_2_excusedLiteral s &&
-  s.phase == .beforeTakeOff && s.elapsedMinutes == hours 3
+/-- Common pre-takeoff conditions for the timing comparisons in case 14. -/
+def departureObservation (elapsed estimate : Minutes) : TarmacState := {
+  atCanadianAirport := true
+  phase := .beforeTakeOff
+  elapsedMinutes := elapsed
+  expectedTakeoff := some estimate
+  canContinueSection8Treatment := true
+  disembarkationPossible := true
+  earlierDisembarkationFeasible := false
+}
+
+/-- Compare s. 9(2) with the guide at the same three-hour observation. -/
+def offerAtThreeHours (cutoff : TakeoffCutoff) (estimate : Minutes) : Bool :=
+  mustOfferDisembarkation (departureObservation (hours 3) estimate) cutoff
 
 end Appr

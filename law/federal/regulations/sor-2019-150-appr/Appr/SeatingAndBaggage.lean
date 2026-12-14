@@ -1,13 +1,10 @@
 import Appr.Basic
 
 /-!
-# Sections 22, 23, and 27–28 — Child Seating, Lost/Damaged Baggage, and Advertising
+# APPR ss. 22(2), 23 • Child seating and baggage
 
-Models:
-- Section 22(2): Seat proximity tiers for children under 14 (clean partition — positive invariant!)
-- Section 23(1)–(2): Lost or damaged baggage compensation (dual-trigger overlap when baggage is
-  temporarily lost ≤ 21 days AND arrives damaged!)
-- Sections 27–28: Advertising exemptions & mandatory charge disclosures
+Only the age tiers for seating proximity are modeled. Case 15 distinguishes
+the printed baggage provisions from the effect of 2022 FCA 211.
 -/
 
 namespace Appr
@@ -31,31 +28,40 @@ def matchingS22Tiers (age : Nat) : List SeatProximityTier :=
 
 /-! ## Section 23: Lost or Damaged Baggage -/
 
+/-- Facts for s. 23. A loss duration records a period during which the bag
+was missing, including where the bag has since been returned. The two amounts
+under the Carriage by Air Act or Convention are supplied externally. -/
 structure BaggageClaim where
   baggageFeePaid : CAD
   carrierAdmitsLoss : Bool
-  isLost : Bool
-  lostDays : Nat
+  lostDays : Option Nat
   isDamaged : Bool
-  montrealLossOrDamageComp : CAD
-  montrealDelayComp : CAD
+  lossOrDamageComp : CAD
+  delayComp : CAD
   deriving Repr, DecidableEq
 
-/-- Section 23(1): Applies if carrier admits loss, OR lost for > 21 days, OR damaged. -/
-def triggersSection23_1 (b : BaggageClaim) : Bool :=
-  b.carrierAdmitsLoss || (b.isLost && b.lostDays > 21) || b.isDamaged
+/-- Section 23(1) covers admitted loss, loss over 21 days, or damage. -/
+def section23_1_minComp (b : BaggageClaim) : Option CAD :=
+  if b.carrierAdmitsLoss || b.lostDays.any (· > 21) || b.isDamaged then
+    some (b.baggageFeePaid + b.lossOrDamageComp)
+  else none
 
-/-- Section 23(2): Applies if baggage is lost for 21 days or less.
-Note: Contains NO exclusion for baggage that is also damaged (triggering s. 23(1))! -/
-def triggersSection23_2 (b : BaggageClaim) : Bool :=
-  b.isLost && b.lostDays ≤ 21
+/-- The Federal Court of Appeal held s. 23(2) beyond the agency's authority.
+https://www.fca-caf.ca/en/pages/decisions/plain-language-decision-summaries/2022-fca-211
+See also rules 120–121 of the CTA sample tariff for other potential obligations.
+https://otc-cta.gc.ca/eng/publication/sample-tariff-rules-scheduled-services-passengers-baggage -/
+inductive BaggageReading where
+  | printedText
+  | applyingFCA211
+  deriving Repr, DecidableEq
 
-/-- Minimum compensation required by s. 23(1) alone. -/
-def section23_1_minComp (b : BaggageClaim) : CAD :=
-  if triggersSection23_1 b then b.baggageFeePaid + b.montrealLossOrDamageComp else 0
-
-/-- Minimum compensation required by s. 23(2) alone. -/
-def section23_2_minComp (b : BaggageClaim) : CAD :=
-  if triggersSection23_2 b then b.baggageFeePaid + b.montrealDelayComp else 0
+/-- Section 23(2) as printed, or excluded in light of the judgment. A result
+of none says nothing about delay damages under other instruments. The model
+makes no assumption about adding the minima or reimbursing fees twice. -/
+def section23_2_minComp (reading : BaggageReading) (b : BaggageClaim) : Option CAD :=
+  match reading with
+  | .printedText =>
+    if b.lostDays.any (· ≤ 21) then some (b.baggageFeePaid + b.delayComp) else none
+  | .applyingFCA211 => none
 
 end Appr

@@ -1,34 +1,32 @@
-import Appr.Basic
-import Appr.Classification
 import Appr.Obligations
 
 /-!
-# Sections 19, 20, and 21 — Compensation for Inconvenience
+# Selected compensation rules under ss. 12 and 19–21
 
-Models:
-- Section 12(2)(d), 12(3)(d), 12(4)(d): Eligibility gates for compensation
-- Section 19(1): Minimum compensation for delay or cancellation (large vs. small carrier)
-- Section 19(2): Minimum compensation when ticket is refunded under s. 17(2) ($400 / $125)
-- Section 20(1)–(5): Minimum compensation for denial of boarding ($900 / $1,800 / $2,400),
-  with explicit `Option` surfacing the missing refund case (`s. 17(2)` + `s. 20(1)`)
-- Section 21: Cash vs. voucher / non-monetary compensation rules
+The tables return minimum amounts in whole dollars. Separate evaluators check
+the modeled eligibility facts and distinguish arrival evidence, ticket refunds
+and provisional amounts. They do not establish that compensation was paid.
+Section 19(3) filing timeliness is an input. Response timing under s. 19(4) and
+payment and confirmation deadlines under s. 20(2), (4) are outside these checks.
 -/
 
 namespace Appr
 
-/--
-Section 12(2)(d) & 12(3)(d): Whether section 19 compensation applies.
-- For `delay` (s. 12(2)(d)): within carrier's control, informed ≤ 14 days before original
-  departure that arrival at original destination will be delayed (`notifiedArrivalDelayed = true`).
-- For `cancellation` (s. 12(3)(d)): within carrier's control, informed ≤ 14 days before departure.
--/
-def triggersSection19 (e : DisruptionEvent) (notifiedArrivalDelayed : Bool := true) : Bool :=
-  match e.category, e.kind with
-  | .withinControl, .delay =>
-      (e.noticeBeforeDeparture ≤ days 14) && notifiedArrivalDelayed
-  | .withinControl, .cancellation =>
-      e.noticeBeforeDeparture ≤ days 14
-  | _, _ => false
+/-- A resolved minimum can be zero. Missing facts and an open interpretation
+are separate from that result and from failure of a prerequisite. -/
+inductive Compensation where
+  | amount (cad : CAD)
+  | estimated (cad : CAD)
+  | notEligible
+  | refundPending
+  | refundUnresolved
+  | missingEvidence
+  deriving Repr, DecidableEq, BEq
+
+/-- Sections 12(2)(d) and 12(3)(d). A delay requires notice of delayed arrival. -/
+def triggersSection19 (e : DisruptionEvent) : Bool :=
+  e.category == .withinControl && e.noticeBeforeDeparture ≤ days 14 &&
+    (e.kind == .cancellation || (e.kind == .delay && e.notifiedArrivalDelayed))
 
 /--
 Section 19(1): Minimum compensation for delay or cancellation based on actual arrival delay
@@ -44,55 +42,34 @@ def section19_1_amount (carrier : CarrierSize) (arrivalDelayMin : SignedMinutes)
   else
     match carrier with | .large => 1000 | .small => 500
 
-/--
-Section 19(2): "Despite subsection (1), if paragraph 12(2)(d) or (3)(d) applies to a carrier
-and the passenger's ticket is refunded in accordance with subsection 17(2), the carrier must
-provide a minimum compensation of (a) $400, in the case of a large carrier; and (b) $125,
-in the case of a small carrier."
--/
+/-- Section 19(2). Flat minimum when a qualifying s. 17(2) refund was made. -/
 def section19_2_refundAmount (carrier : CarrierSize) : CAD :=
   match carrier with
   | .large => 400
   | .small => 125
 
-/--
-Full Section 19 compensation calculation.
-Notice two structural consequences encoded directly from the text:
-1. If refunded under s. 17(2), s. 19(2) ("Despite subsection (1)") overrides s. 19(1) to a flat
-   $400 (large) / $125 (small), slashing compensation from $700/$1,000 (or $250/$500) even for
-   severe 9h+ or multi-day disruptions!
-2. If a flight has a 3h departure delay (unlocking s. 17(2) refund) and a 1h arrival delay
-   (notified ≤ 14 days, triggering s. 12(2)(d)), taking a refund pays $400 under s. 19(2),
-   whereas flying pays $0 under s. 19(1)!
--/
-def section19Compensation (e : DisruptionEvent) (notifiedArrivalDelayed : Bool := true)
-    (delayMinForS17 : Minutes := e.departureDelay) : CAD :=
-  if !triggersSection19 e notifiedArrivalDelayed then
-    0
+/-- Sections 19(1)–(3), 17(2), 3(3). A requested refund alone cannot establish
+receipt. A refund outside s. 17(2) supplies no arrival evidence for s. 19(1). -/
+def section19Compensation (e : DisruptionEvent) (delayMinForS17 : Minutes := e.departureDelay) :
+    Compensation :=
+  if !triggersSection19 e || !e.timelyClaim || !canReceiveCompensation e.otherRegime then
+    .notEligible
   else
-    let outcome := resolveSection17 e delayMinForS17
-    if outcome == .refundUnusedPortion || outcome == .refundFullAndReturnFlight then
-      section19_2_refundAmount e.carrier
-    else
-      match e.arrivalDelay with
-      | some d => section19_1_amount e.carrier d
-      | none   => 0
+    match e.outcome with
+    | .arrived d => .amount (section19_1_amount e.carrier d)
+    | .refunded =>
+      if hasRefundRight e delayMinForS17 then .amount (section19_2_refundAmount e.carrier)
+      else .missingEvidence
+    | .refundRequested =>
+      if hasRefundRight e delayMinForS17 then .refundPending else .missingEvidence
+    | .pending _ | .missingEvidence => .missingEvidence
 
-/--
-Section 12(4)(d): Whether section 20 (denial of boarding compensation) applies.
-No 14-day notice cutoff and no carrier-size distinction!
--/
+/-- Section 12(4)(d). -/
 def triggersSection20 (e : DisruptionEvent) : Bool :=
   e.category == .withinControl && e.kind == .denialOfBoarding
 
-/--
-Section 20(1): Minimum compensation for denial of boarding, when the passenger completes
-alternate travel arrangements and arrives with `arrivalDelayMin`.
-Notice:
-- No distinction between large and small carriers!
-- Ambiguous at `arrivalDelayMin ≤ 0` ("delayed by less than six hours" has no `> 0` lower bound).
-  We provide both readings: `strictPositiveDelay` vs. `literalLessThanSixHours`.
--/
+/-- Section 20(1). One interpretation applies the first tier to every signed
+offset less than six hours, including zero and negative offsets. -/
 def section20_1_amount (arrivalDelayMin : SignedMinutes) : CAD :=
   if arrivalDelayMin < (hours 6 : Int) then
     900
@@ -101,25 +78,10 @@ def section20_1_amount (arrivalDelayMin : SignedMinutes) : CAD :=
   else
     2400
 
+/-- Section 20(1)(a). Alternative reading requiring a strictly positive delay. -/
 def section20_1_amountStrictDelay (arrivalDelayMin : SignedMinutes) : CAD :=
   if arrivalDelayMin ≤ 0 then 0
   else section20_1_amount arrivalDelayMin
-
-/--
-Full Section 20 compensation evaluation returning `Option CAD`.
-- Returns `some 0` if s. 12(4)(d) does not apply.
-- Returns `some amt` if s. 12(4)(d) applies AND an arrival delay is defined.
-- Returns `none` (STATUTORY GAP!) if s. 12(4)(d) applies AND the passenger takes a refund
-  under s. 17(2) (`e.arrivalDelay = none`), because unlike s. 19(2), section 20 has NO
-  refund compensation subsection!
--/
-def section20Compensation (e : DisruptionEvent) : Option CAD :=
-  if !triggersSection20 e then
-    some 0
-  else
-    match e.arrivalDelay with
-    | some d => some (section20_1_amount d)
-    | none   => none
 
 /--
 Section 20(5): Adjustment after denied boarding compensation was paid/confirmed based on
@@ -133,6 +95,36 @@ def section20_5_adjustedAmount (expectedDelay actualDelay : SignedMinutes) : CAD
     section20_1_amount actualDelay
   else
     initial
+
+/-- Competing readings of the lower bound in s. 20(1)(a). -/
+inductive ArrivalReading where
+  | signedOffset
+  | positiveDelay
+  deriving Repr, DecidableEq
+
+/-- Sections 20(1), (3), (5) and 3(3). For a completed trip, supply the prior
+expected offset if payment or written confirmation was based on that estimate.
+For a pending flight the estimate is the provisional basis for payment.
+A s. 17(2) refund without arrival leaves this amount table unresolved. -/
+def section20Compensation (e : DisruptionEvent) (reading : ArrivalReading := .signedOffset)
+    (priorExpected : Option SignedMinutes := none) : Compensation :=
+  if !triggersSection20 e || !canReceiveCompensation e.otherRegime then .notEligible
+  else
+    let tier := match reading with
+      | .signedOffset => section20_1_amount
+      | .positiveDelay => section20_1_amountStrictDelay
+    match e.outcome with
+    | .arrived d =>
+      match priorExpected with
+      | none => .amount (tier d)
+      | some expected =>
+        match reading with
+        | .signedOffset => .amount (section20_5_adjustedAmount expected d)
+        | .positiveDelay => .amount (tier (max expected d))
+    | .pending d => .estimated (tier d)
+    | .refunded => if hasRefundRight e then .refundUnresolved else .missingEvidence
+    | .refundRequested => if hasRefundRight e then .refundPending else .missingEvidence
+    | .missingEvidence => .missingEvidence
 
 /--
 Section 21: Conditions under which a carrier may substitute non-monetary compensation (e.g.,
