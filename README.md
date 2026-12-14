@@ -29,7 +29,7 @@ Directories are created on demand as projects are added via Pull Requests.
 
 | Domain | Path | Description | Status |
 |---|---|---|---|
-| *(Projects will be listed here as Pull Requests are merged.)* | | | |
+| Law — Federal Regulation | [`law/federal/regulations/sor-2019-150-appr`](law/federal/regulations/sor-2019-150-appr) | Air Passenger Protection Regulations (`SOR/2019-150` / `DORS/2019-150`): 5 verified invariants + 23 formally proved statutory issues & EN/FR bilingual divergences | Verified (`lake build`) |
 
 ## Quick Start
 

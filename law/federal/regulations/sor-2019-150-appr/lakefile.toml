@@ -1,0 +1,6 @@
+name = "appr"
+version = "0.1.0"
+defaultTargets = ["Appr"]
+
+[[lean_lib]]
+name = "Appr"
